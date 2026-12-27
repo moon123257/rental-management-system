@@ -5,3 +5,11 @@
 .idea/* text eol=crlf
 *.xml text eol=lf
 *.md text eol=lf
+
+# 第三方前端库不计入仓库语言统计
+backend/src/main/resources/front/front/modules/** linguist-vendored
+backend/src/main/resources/front/front/layui/** linguist-vendored
+backend/src/main/resources/front/front/elementui/** linguist-vendored
+backend/src/main/resources/front/front/js/** linguist-vendored
+backend/src/main/resources/front/front/xznstatic/** linguist-vendored
+backend/src/main/resources/admin/admin/package-lock.json linguist-generated
