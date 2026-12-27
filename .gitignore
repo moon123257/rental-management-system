@@ -1,0 +1,20 @@
+# 忽略 JetBrains IDE 配置文件
+.idea/
+*.iml
+
+# 构建产物、依赖和本地备份
+**/target/
+**/node_modules/
+**/.vite/
+**/dist/
+*.log
+backups/
+*.zip
+**/.build/
+**/__pycache__/
+*.pyc
+.env.local
+.env
+.env.*
+!.env.example
+.DS_Store

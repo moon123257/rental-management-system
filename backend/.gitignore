@@ -1,0 +1,14 @@
+# 忽略 JetBrains IDE 配置文件
+.idea/
+*.iml
+
+# 构建产物和依赖
+**/target/
+**/node_modules/
+**/.vite/
+**/dist/
+*.log
+
+# 本地备份与压缩包
+backups/
+*.zip

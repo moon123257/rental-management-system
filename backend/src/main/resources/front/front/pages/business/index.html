@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的租赁中心</title>
+  <link rel="stylesheet" href="../../layui/css/layui.css">
+  <link rel="stylesheet" href="../../xznstatic/css/common.css">
+  <style>
+    body { background: #eef3f7; color: #243746; }
+    .flow-wrap { width: 1180px; max-width: 96%; margin: 28px auto 60px; }
+    .flow-title { margin: 0 0 18px; font-size: 27px; color: #123b5d; }
+    .flow-tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .flow-tab { border: 0; border-radius: 6px; padding: 11px 20px; cursor: pointer; background: #fff; color: #345; }
+    .flow-tab.active { background: #1f4e79; color: #fff; }
+    .flow-panel { display: none; background: #fff; border: 1px solid #d9e2ea; border-radius: 8px; padding: 22px; min-height: 420px; }
+    .flow-panel.active { display: block; }
+    .flow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .flow-card { border: 1px solid #dce5ec; border-radius: 7px; padding: 16px; background: #fbfcfd; }
+    .flow-card h3 { margin: 0 0 10px; font-size: 18px; color: #1f4e79; }
+    .flow-card p { margin: 6px 0; line-height: 1.65; }
+    .status { display: inline-block; padding: 2px 9px; border-radius: 12px; background: #e8f1f8; color: #1f4e79; font-size: 13px; }
+    .flow-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .flow-actions button { border: 0; border-radius: 5px; padding: 7px 12px; cursor: pointer; background: #2b7a78; color: #fff; }
+    .flow-actions button.secondary { background: #b44b43; }
+    .flow-actions button.plain { background: #687785; }
+    .chat-layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; height: 560px; }
+    .conversation-list { overflow: auto; border-right: 1px solid #dce5ec; padding-right: 12px; }
+    .conversation-item { padding: 13px; border-radius: 6px; cursor: pointer; margin-bottom: 8px; background: #f4f7f9; }
+    .conversation-item.active { background: #dcebf3; }
+    .conversation-item strong { display: block; margin-bottom: 5px; }
+    .conversation-item small { color: #6b7b88; }
+    .chat-box { display: flex; flex-direction: column; min-width: 0; }
+    .message-list { flex: 1; overflow: auto; padding: 8px 2px; background: #f8fafb; border: 1px solid #e1e8ee; border-radius: 6px; }
+    .message { max-width: 70%; margin: 8px 12px; padding: 9px 12px; border-radius: 8px; line-height: 1.5; background: #e8f1f8; }
+    .message.mine { margin-left: auto; background: #dff1ea; }
+    .message small { display: block; margin-top: 5px; color: #74838f; font-size: 12px; }
+    .send-row { display: flex; gap: 10px; margin-top: 12px; }
+    .send-row textarea { flex: 1; height: 72px; resize: none; padding: 10px; border: 1px solid #cfd9e2; border-radius: 6px; }
+    .send-row button { width: 110px; border: 0; border-radius: 6px; background: #1f4e79; color: #fff; cursor: pointer; }
+    .empty { color: #788794; padding: 28px 4px; }
+    .review-form { display: grid; grid-template-columns: 260px 120px 1fr 90px; gap: 10px; margin-bottom: 18px; }
+    .review-form select, .review-form input, .review-form textarea { height: 40px; padding: 7px 10px; border: 1px solid #cfd9e2; border-radius: 5px; }
+    .review-form textarea { min-height: 40px; resize: vertical; }
+    .review-form button { border: 0; border-radius: 5px; background: #1f4e79; color: #fff; cursor: pointer; }
+    @media (max-width: 800px) {
+      .flow-grid, .chat-layout, .review-form { grid-template-columns: 1fr; }
+      .chat-layout { height: auto; }
+      .conversation-list { border-right: 0; border-bottom: 1px solid #dce5ec; max-height: 260px; }
+      .message-list { min-height: 320px; }
+    }
+  </style>
+</head>
+<body>
+<div class="flow-wrap">
+  <h1 class="flow-title">我的租赁中心</h1>
+  <div class="flow-tabs">
+    <button class="flow-tab active" data-tab="appointments">预约看房</button>
+    <button class="flow-tab" data-tab="chat">在线咨询</button>
+    <button class="flow-tab" data-tab="contracts">租赁合同</button>
+    <button class="flow-tab" data-tab="reviews">租赁评价</button>
+  </div>
+
+  <section id="panel-appointments" class="flow-panel active">
+    <div id="appointment-list" class="flow-grid"></div>
+  </section>
+
+  <section id="panel-chat" class="flow-panel">
+    <div class="chat-layout">
+      <div id="conversation-list" class="conversation-list"><div class="empty">暂无会话</div></div>
+      <div class="chat-box">
+        <div id="message-list" class="message-list"><div class="empty">请选择左侧会话</div></div>
+        <div class="send-row">
+          <textarea id="message-content" maxlength="500" placeholder="输入咨询内容，最多500字"></textarea>
+          <button id="send-message" type="button">发送消息</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-contracts" class="flow-panel">
+    <div id="contract-list" class="flow-grid"></div>
+  </section>
+
+  <section id="panel-reviews" class="flow-panel">
+    <div id="review-form-wrap" class="review-form" style="display:none;">
+      <select id="review-contract"></select>
+      <input id="review-score" type="number" min="1" max="5" placeholder="评分1-5">
+      <textarea id="review-content" maxlength="1000" placeholder="填写评价内容"></textarea>
+      <button id="submit-review" type="button">提交评价</button>
+    </div>
+    <div id="review-list" class="flow-grid"></div>
+  </section>
+</div>
+
+<script src="../../layui/layui.js"></script>
+<script src="../../modules/config.js"></script>
+<script>
+var pageRole = localStorage.getItem('userTable') || '';
+var selectedConversationId = null;
+var chatTimer = null;
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch) {
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch];
+  });
+}
+
+function emptyHtml(text) {
+  return '<div class="empty">' + escapeHtml(text) + '</div>';
+}
+
+layui.use(['layer', 'http', 'jquery'], function() {
+  var layer = layui.layer;
+  var http = layui.http;
+  var $ = layui.jquery;
+
+  function get(url, params, callback) {
+    http.request(url, 'get', params || {}, callback);
+  }
+
+  function post(url, data, callback) {
+    http.requestJson(url, 'post', data || {}, callback);
+  }
+
+  function switchTab(name) {
+    $('.flow-tab').removeClass('active');
+    $('.flow-tab[data-tab="' + name + '"]').addClass('active');
+    $('.flow-panel').removeClass('active');
+    $('#panel-' + name).addClass('active');
+    if (name === 'appointments') loadAppointments();
+    if (name === 'chat') loadConversations();
+    if (name === 'contracts') loadContracts();
+    if (name === 'reviews') loadReviews();
+  }
+
+  $('.flow-tab').on('click', function() { switchTab($(this).data('tab')); });
+
+  function statusTag(status) {
+    return '<span class="status">' + escapeHtml(status || '') + '</span>';
+  }
+
+  function loadAppointments() {
+    get('yuyuekanfang/list', {page:1, limit:50}, function(res) {
+      var list = res.data.list || [];
+      if (!list.length) { $('#appointment-list').html(emptyHtml('暂无预约记录')); return; }
+      $('#appointment-list').html(list.map(function(item) {
+        var actions = '';
+        var id = item.id;
+        if (pageRole === 'yonghu' && ['待确认','已确认'].indexOf(item.status) >= 0) {
+          actions += '<button class="secondary" data-action="cancel" data-id="' + id + '">取消预约</button>';
+        }
+        if (pageRole === 'fangdong' && item.status === '待确认') {
+          actions += '<button data-action="audit-yes" data-id="' + id + '">确认预约</button>';
+          actions += '<button class="secondary" data-action="audit-no" data-id="' + id + '">拒绝预约</button>';
+        }
+        if (pageRole === 'yonghu' && item.status === '已完成') {
+          actions += '<button data-action="apply" data-id="' + id + '" data-listing="' + item.fangyuan_id + '">提交租房申请</button>';
+        }
+        if (pageRole === 'fangdong' && item.status === '已确认') {
+          actions += '<button data-action="complete" data-id="' + id + '">标记看房完成</button>';
+        }
+        return '<div class="flow-card"><h3>' + escapeHtml(item.fangyuanmingcheng) + '</h3>'
+          + '<p>' + statusTag(item.status) + '</p>'
+          + '<p>预约时间：' + escapeHtml(item.yuyueriqi) + '</p>'
+          + '<p>租客：' + escapeHtml(item.xingming || item.gerenzhanghao) + '</p>'
+          + '<p>房东：' + escapeHtml(item.fangdongxingming || item.fangdongzhanghao) + '</p>'
+          + '<p>备注：' + escapeHtml(item.beizhu || '无') + '</p>'
+          + '<p>回复：' + escapeHtml(item.shhf || '暂无') + '</p>'
+          + '<div class="flow-actions">' + actions + '</div></div>';
+      }).join(''));
+    });
+  }
+
+  $('#appointment-list').on('click', 'button[data-action]', function() {
+    var action = $(this).data('action');
+    var id = $(this).data('id');
+    if (action === 'cancel') return post('yuyuekanfang/cancel', {id:id}, reloadAppointments);
+    if (action === 'complete') return post('yuyuekanfang/complete', {id:id}, reloadAppointments);
+    if (action === 'apply') {
+      var today = new Date();
+      var date = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+      return post('dingdanxinxi/apply', {fangyuanId:$(this).data('listing'),yuyueId:id,shenqingriqi:date}, function(){ layer.msg('申请已提交'); switchTab('contracts'); });
+    }
+    if (action === 'audit-yes') return post('yuyuekanfang/audit', {id:id,approved:true,shhf:'预约已确认'}, reloadAppointments);
+    if (action === 'audit-no') {
+      layer.prompt({title:'请输入拒绝原因'}, function(value, index) {
+        layer.close(index);
+        post('yuyuekanfang/audit', {id:id,approved:false,shhf:value}, reloadAppointments);
+      });
+    }
+  });
+
+  function reloadAppointments() { layer.msg('操作成功'); loadAppointments(); }
+
+  function loadConversations() {
+    get('liaotian/conversations', {page:1, limit:50}, function(res) {
+      var list = res.data.list || [];
+      if (!list.length) { $('#conversation-list').html(emptyHtml('暂无会话，可从房源详情发起咨询')); return; }
+      $('#conversation-list').html(list.map(function(item) {
+        var unread = pageRole === 'yonghu' ? item.user_unread : item.landlord_unread;
+        return '<div class="conversation-item ' + (selectedConversationId == item.id ? 'active' : '') + '" data-id="' + item.id + '">'
+          + '<strong>' + escapeHtml(item.fangyuanmingcheng) + '</strong>'
+          + '<small>' + escapeHtml(item.last_message || '暂无消息') + (unread > 0 ? ' · 未读' + unread : '') + '</small></div>';
+      }).join(''));
+    });
+  }
+
+  $('#conversation-list').on('click', '.conversation-item', function() {
+    selectedConversationId = $(this).data('id');
+    post('liaotian/read', {conversationId:selectedConversationId}, function() { loadConversations(); });
+    loadMessages();
+  });
+
+  function loadMessages() {
+    if (!selectedConversationId) return;
+    get('liaotian/history', {conversationId:selectedConversationId,page:1,limit:100}, function(res) {
+      var list = res.data.list || [];
+      if (!list.length) { $('#message-list').html(emptyHtml('还没有消息，先向房东问好吧')); return; }
+      var html = list.map(function(item) {
+        var mine = item.sender_account === localStorage.getItem('username');
+        if (pageRole === 'yonghu' && item.sender_table === 'yonghu') mine = true;
+        if (pageRole === 'fangdong' && item.sender_table === 'fangdong') mine = true;
+        return '<div class="message ' + (mine ? 'mine' : '') + '">' + escapeHtml(item.content)
+          + '<small>' + escapeHtml(item.sender_account) + ' · ' + escapeHtml(item.addtime) + '</small></div>';
+      }).join('');
+      $('#message-list').html(html);
+      $('#message-list').scrollTop($('#message-list')[0].scrollHeight);
+    });
+  }
+
+  $('#send-message').on('click', function() {
+    var content = $('#message-content').val().trim();
+    if (!selectedConversationId) return layer.msg('请先选择会话');
+    if (!content) return layer.msg('消息不能为空');
+    post('liaotian/send', {conversationId:selectedConversationId,content:content}, function() {
+      $('#message-content').val('');
+      loadMessages();
+      loadConversations();
+    });
+  });
+
+  function loadContracts() {
+    get('hetongxinxi/list', {page:1, limit:50}, function(res) {
+      var list = res.data.list || [];
+      if (!list.length) { $('#contract-list').html(emptyHtml('暂无租赁合同')); return; }
+      $('#contract-list').html(list.map(function(item) {
+        var actions = '';
+        if (item.status === '待双方确认') {
+          var confirmed = pageRole === 'yonghu' ? item.zukeconfirm : item.fangdongconfirm;
+          if (confirmed !== '是') actions += '<button data-action="confirm" data-id="' + item.id + '">确认合同</button>';
+        }
+        if (pageRole === 'yonghu' && item.status === '待支付') {
+          actions += '<button data-action="pay" data-id="' + item.id + '" data-order="' + item.dingdan_id + '">模拟支付</button>';
+        }
+        if (pageRole === 'fangdong' && item.status === '已生效') {
+          actions += '<button data-action="complete" data-id="' + item.id + '">完成租赁</button>';
+          actions += '<button class="secondary" data-action="terminate" data-id="' + item.id + '">终止合同</button>';
+        }
+        return '<div class="flow-card"><h3>' + escapeHtml(item.fangyuanmingcheng) + '</h3>'
+          + '<p>合同编号：' + escapeHtml(item.hetongbianhao) + '</p>'
+          + '<p>状态：' + statusTag(item.status) + '</p>'
+          + '<p>租金：' + escapeHtml(item.zujin) + ' 元 / 月　押金：' + escapeHtml(item.yajin) + ' 元</p>'
+          + '<p>租期：' + escapeHtml(item.start_date) + ' 至 ' + escapeHtml(item.end_date) + '</p>'
+          + '<p>租客确认：' + escapeHtml(item.zukeconfirm) + '　房东确认：' + escapeHtml(item.fangdongconfirm) + '</p>'
+          + '<p>条款：' + escapeHtml(item.tiaokuan || '无') + '</p>'
+          + '<div class="flow-actions">' + actions + '</div></div>';
+      }).join(''));
+    });
+  }
+
+  $('#contract-list').on('click', 'button[data-action]', function() {
+    var action = $(this).data('action');
+    var id = $(this).data('id');
+    if (action === 'confirm') return post('hetongxinxi/confirm', {id:id}, reloadContracts);
+    if (action === 'pay') return post('dingdanxinxi/pay', {id:$(this).data('order')}, reloadContracts);
+    if (action === 'complete') return post('hetongxinxi/complete', {id:id}, reloadContracts);
+    if (action === 'terminate') {
+      layer.prompt({title:'请输入终止原因'}, function(value, index) {
+        layer.close(index);
+        post('hetongxinxi/terminate', {id:id,reason:value}, reloadContracts);
+      });
+    }
+  });
+
+  function reloadContracts() { layer.msg('操作成功'); loadContracts(); }
+
+  function loadReviews() {
+    if (pageRole === 'yonghu') {
+      $('#review-form-wrap').show();
+      get('hetongxinxi/list', {page:1, limit:50}, function(res) {
+        var options = (res.data.list || []).filter(function(item){ return item.status === '已完成'; }).map(function(item) {
+          return '<option value="' + item.id + '">' + escapeHtml(item.fangyuanmingcheng + ' · ' + item.hetongbianhao) + '</option>';
+        });
+        $('#review-contract').html(options.length ? options.join('') : '<option value="">暂无已完成合同</option>');
+      });
+    } else {
+      $('#review-form-wrap').hide();
+    }
+    get('pingjia/list', {page:1, limit:50}, function(res) {
+      var list = res.data.list || [];
+      if (!list.length) { $('#review-list').html(emptyHtml('暂无评价')); return; }
+      $('#review-list').html(list.map(function(item) {
+        var actions = '';
+        if (pageRole === 'fangdong' && !item.landlordreply) actions += '<button data-action="reply" data-id="' + item.id + '">回复评价</button>';
+        if (pageRole === 'users' && item.status === '待审核') {
+          actions += '<button data-action="publish" data-id="' + item.id + '">发布</button><button class="secondary" data-action="hide" data-id="' + item.id + '">隐藏</button>';
+        }
+        return '<div class="flow-card"><h3>' + escapeHtml(item.fangyuanmingcheng) + '</h3>'
+          + '<p>评分：' + escapeHtml(item.score) + ' 分　状态：' + statusTag(item.status) + '</p>'
+          + '<p>评价：' + escapeHtml(item.content) + '</p>'
+          + '<p>房东回复：' + escapeHtml(item.landlordreply || '暂无') + '</p>'
+          + '<div class="flow-actions">' + actions + '</div></div>';
+      }).join(''));
+    });
+  }
+
+  $('#submit-review').on('click', function() {
+    var contractId = $('#review-contract').val();
+    if (!contractId) return layer.msg('没有可评价的已完成合同');
+    post('pingjia/add', {contractId:contractId, score:$('#review-score').val(), content:$('#review-content').val()}, function() {
+      layer.msg('评价已提交，等待管理员审核');
+      $('#review-content').val('');
+      loadReviews();
+    });
+  });
+
+  $('#review-list').on('click', 'button[data-action]', function() {
+    var action = $(this).data('action');
+    var id = $(this).data('id');
+    if (action === 'publish') return post('pingjia/audit', {id:id,status:'已发布'}, loadReviews);
+    if (action === 'hide') return post('pingjia/audit', {id:id,status:'已隐藏'}, loadReviews);
+    if (action === 'reply') {
+      layer.prompt({title:'请输入房东回复'}, function(value, index) {
+        layer.close(index);
+        post('pingjia/reply', {id:id,reply:value}, loadReviews);
+      });
+    }
+  });
+
+  var initialTab = new URLSearchParams(window.location.search).get('tab') || 'appointments';
+  switchTab(initialTab);
+  chatTimer = setInterval(function() {
+    if ($('#panel-chat').hasClass('active')) {
+      loadConversations();
+      loadMessages();
+    }
+  }, 5000);
+});
+</script>
+</body>
+</html>
